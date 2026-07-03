@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Umzug Checkliste CH">
+    <meta name="theme-color" content="#DA291C">
+    <meta name="description" content="Professionelle Checkliste für Ihren Umzug innerhalb der Schweiz – mit Fortschrittsverfolgung, Offline-Unterstützung und Export-Funktion.">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Umzug Checkliste Schweiz • PWA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #DA291C;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+            font-weight: 600;
+        }
+
+        .checklist-item {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .checklist-item:hover {
+            background-color: #f8fafc;
+        }
+        
+        .checklist-item.checked {
+            background-color: #f1f5f9;
+            opacity: 0.95;
+        }
+
+        .section-header {
+            background: linear-gradient(to right, #ffffff, #f8fafc);
+        }
+
+        .progress-bar {
+            transition: width 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .modal {
+            animation: modalPopIn 0.2s ease-out forwards;
+        }
+
+        @keyframes modalPopIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .swiss-red {
+            color: #DA291C;
+        }
+
+        .app-container {
+            max-width: 720px;
+            margin: 0 auto;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+        }
+
+        .checklist-container {
+            scrollbar-width: thin;
+            scrollbar-color: #e2e8f0 #f8fafc;
+        }
+
+        .task-text {
+            transition: color 0.2s ease;
+        }
+
+        .checked .task-text {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+
+        .info-btn {
+            transition: all 0.1s ease;
+        }
+        
+        .info-btn:hover {
+            background-color: #e0e7ff;
+            color: #4338ca;
+        }
+
+        .nav-active {
+            border-bottom: 3px solid #DA291C;
+            color: #DA291C;
+            font-weight: 600;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- Header -->
+    <div class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-[720px] mx-auto px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <!-- Swiss-inspired logo -->
+                <div class="w-11 h-11 bg-[#DA291C] rounded-2xl flex items-center justify-center shadow-sm">
+                    <div class="text-white text-3xl leading-none mt-0.5">🇨🇭</div>
+                </div>
+                <div>
+                    <h1 class="title-font text-3xl font-semibold tracking-tighter">Umzug Checkliste</h1>
+                    <p class="text-xs text-slate-500 -mt-1">Schweiz • 2026</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-x-2">
+                <!-- Progress -->
+                <div class="hidden sm:flex items-center bg-slate-100 rounded-3xl px-4 py-1.5 text-sm">
+                    <div class="flex items-center gap-x-2">
+                        <div class="text-slate-600 font-medium" id="progress-text">0%</div>
+                        <div class="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="progress-bar" 
+                                 class="progress-bar h-2 bg-[#DA291C] rounded-full w-0 transition-all"
+                                 style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="resetAll()" 
+                        class="flex items-center justify-center w-10 h-10 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-colors"
+                        title="Alle Einträge zurücksetzen">
+                    <i class="fa-solid fa-undo text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-[720px] mx-auto px-5 pt-6 pb-24">
+        
+        <!-- Hero / Intro -->
+        <div class="mb-8">
+            <div class="flex items-end justify-between mb-3">
+                <div>
+                    <h2 class="text-2xl font-semibold tracking-tight">Ihr Umzug in der Schweiz</h2>
+                    <p class="text-slate-600 mt-1">Behalten Sie den Überblick – alle wichtigen Schritte an einem Ort.</p>
+                </div>
+            </div>
+            
+            <!-- Stats -->
+            <div class="grid grid-cols-3 gap-3 mt-5">
+                <div class="stat-card rounded-3xl p-4 text-center border border-slate-100">
+                    <div class="text-3xl font-semibold text-[#DA291C]" id="total-checked">0</div>
+                    <div class="text-xs uppercase tracking-[0.5px] text-slate-500 mt-1">Erledigt</div>
+                </div>
+                <div class="stat-card rounded-3xl p-4 text-center border border-slate-100">
+                    <div class="text-3xl font-semibold text-slate-700" id="total-items">48</div>
+                    <div class="text-xs uppercase tracking-[0.5px] text-slate-500 mt-1">Gesamt</div>
+                </div>
+                <div class="stat-card rounded-3xl p-4 text-center border border-slate-100">
+                    <div class="text-3xl font-semibold text-emerald-600" id="completion-rate">0</div>
+                    <div class="text-xs uppercase tracking-[0.5px] text-slate-500 mt-1">Fortschritt</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="mb-6 sticky top-[72px] bg-slate-50 pt-1 pb-3 z-40">
+            <div class="relative">
+                <input type="text" id="search-input" 
+                       class="w-full bg-white border border-slate-200 focus:border-[#DA291C] transition-colors pl-11 py-3.5 rounded-3xl text-base placeholder:text-slate-400 focus:outline-none"
+                       placeholder="Aufgabe suchen...">
+                <i class="fa-solid fa-search absolute left-5 top-4 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Categories Container -->
+        <div id="categories-container" class="space-y-6 checklist-container">
+            <!-- Dynamically populated by JavaScript -->
+        </div>
+
+        <!-- Add Custom Task -->
+        <div class="mt-8 bg-white border border-slate-200 rounded-3xl p-5">
+            <div class="flex items-center gap-x-3 mb-4">
+                <i class="fa-solid fa-plus-circle text-[#DA291C] text-xl"></i>
+                <h3 class="font-semibold text-lg">Eigene Aufgabe hinzufügen</h3>
+            </div>
+            <div class="flex gap-x-3">
+                <input type="text" id="custom-task-input" 
+                       class="flex-1 border border-slate-200 focus:border-[#DA291C] transition-colors px-5 py-3 rounded-3xl text-base placeholder:text-slate-400 focus:outline-none"
+                       placeholder="z.B. Blumen für neue Nachbarn kaufen">
+                <button onclick="addCustomTask()"
+                        class="px-7 py-3 bg-[#DA291C] hover:bg-[#c41f17] active:bg-[#a81a14] transition-colors text-white font-semibold rounded-3xl flex items-center gap-x-2 text-sm whitespace-nowrap">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Hinzufügen</span>
+                </button>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-3 px-1">Eigene Aufgaben werden lokal auf Ihrem Gerät gespeichert.</p>
+            
+            <!-- Export / Import -->
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-3">
+                <button onclick="exportChecklist()" 
+                        class="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-2xl text-sm flex items-center justify-center gap-x-2 transition-colors">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Export (JSON)</span>
+                </button>
+                <button onclick="importChecklist()" 
+                        class="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-2xl text-sm flex items-center justify-center gap-x-2 transition-colors">
+                    <i class="fa-solid fa-upload"></i>
+                    <span>Import (JSON)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="mt-10 text-center">
+            <div class="inline-flex items-center gap-x-2 text-xs text-slate-500 bg-white px-4 py-2 rounded-3xl border border-slate-100">
+                <i class="fa-solid fa-info-circle"></i>
+                <span>Diese Checkliste basiert auf offiziellen Quellen (ch.ch, Post.ch, Mieterverband). Sie ersetzt keine individuelle Beratung. Fristen können je nach Kanton und Vertrag variieren.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="info-modal" onclick="closeModal()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-end sm:items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="modal bg-white w-full max-w-[520px] rounded-3xl shadow-xl overflow-hidden">
+            
+            <div class="px-6 pt-6 pb-4 border-b flex items-center justify-between">
+                <h3 id="modal-title" class="font-semibold text-xl pr-8"></h3>
+                <button onclick="closeModal()" class="text-3xl leading-none text-slate-300 hover:text-slate-400 w-9 h-9 flex items-center justify-center">×</button>
+            </div>
+            
+            <div class="p-6 text-[15px] text-slate-600 leading-relaxed" id="modal-content">
+                <!-- Dynamic content -->
+            </div>
+            
+            <div class="px-6 py-4 bg-slate-50 flex justify-end gap-x-3 border-t">
+                <button onclick="closeModal()" 
+                        class="px-6 py-2.5 text-sm font-medium rounded-2xl hover:bg-slate-200 transition-colors">
+                    Schliessen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 py-3 px-5 z-50 max-w-[720px] mx-auto">
+        <div class="flex items-center justify-between text-xs text-slate-500 max-w-[720px] mx-auto">
+            <div class="flex items-center gap-x-2">
+                <i class="fa-solid fa-shield-halved text-emerald-500"></i>
+                <span>Offline-fähig • Daten lokal gespeichert</span>
+            </div>
+            <button onclick="installPWA()" 
+                    class="flex items-center gap-x-1.5 text-[#DA291C] font-medium hover:underline">
+                <i class="fa-solid fa-download text-xs"></i>
+                <span class="hidden sm:inline">App installieren</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#DA291C');
+        }
+
+        // Checklist Data - Comprehensive for domestic move in Switzerland
+        const checklistData = [
+            {
+                id: "prep",
+                title: "Vorbereitung & Planung",
+                icon: "fa-solid fa-calendar-check",
+                color: "#0ea5e9",
+                items: [
+                    {
+                        id: "prep-1",
+                        text: "Neuen Mietvertrag sorgfältig prüfen (ggf. Mieterverband konsultieren)",
+                        info: "Lassen Sie den Vertrag idealerweise von einer Fachperson (Mieterverband) prüfen, bevor Sie unterschreiben. Achten Sie auf Kündigungsfristen, Kaution und Nebenkostenregelung."
+                    },
+                    {
+                        id: "prep-2",
+                        text: "Alten Mietvertrag frist- und formgerecht kündigen (erst nach neuem Vertrag)",
+                        info: "Die Kündigungsfrist richtet sich nach Ihrem Mietvertrag (häufig 3 Monate zum Quartalsende). Kündigen Sie schriftlich per Einschreiben und erst, wenn der neue Vertrag unterschrieben ist."
+                    },
+                    {
+                        id: "prep-3",
+                        text: "Umzugsdatum festlegen und Umzugsart (Firma oder selbst) entscheiden",
+                        info: "Planen Sie Puffer für unvorhergesehene Verzögerungen ein. Bei Umzug mit Firma: Offerten einholen und schriftlich bestätigen lassen."
+                    },
+                    {
+                        id: "prep-4",
+                        text: "Offerten für Umzugsunternehmen oder Reinigungsfirma einholen",
+                        info: "Vergleichen Sie mindestens 2–3 Angebote. Achten Sie auf Versicherungsschutz und Abnahmegarantie bei der Reinigung."
+                    },
+                    {
+                        id: "prep-5",
+                        text: "Budget für Umzug, Kaution, Reinigung und neue Einrichtung kalkulieren",
+                        info: "Berücksichtigen Sie Kaution (meist 3 Monatsmieten), Umzugskosten, Reinigung und eventuelle neue Möbel."
+                    },
+                    {
+                        id: "prep-6",
+                        text: "Entrümpeln: Nicht benötigte Gegenstände verkaufen, verschenken oder entsorgen",
+                        info: "Kontaktieren Sie Brockenhäuser oder Nutzen Sie Plattformen wie Ricardo, Facebook Marketplace oder lokale Brockenstuben. Viele holen Möbel kostenlos ab."
+                    },
+                    {
+                        id: "prep-7",
+                        text: "Umzugskartons, Verpackungsmaterial und Etiketten beschaffen",
+                        info: "Besorgen Sie stabile Kartons, Luftpolsterfolie, Klebeband und farbige Etiketten pro Zimmer für eine einfache Sortierung."
+                    }
+                ]
+            },
+            {
+                id: "wohnung",
+                title: "Wohnung & Mietvertrag",
+                icon: "fa-solid fa-home",
+                color: "#8b5cf6",
+                items: [
+                    {
+                        id: "wohn-1",
+                        text: "Möbelstellplan für die neue Wohnung erstellen",
+                        info: "Skizzieren Sie die neue Wohnung und planen Sie die Platzierung der Möbel. Das erleichtert den Umzugstag erheblich."
+                    },
+                    {
+                        id: "wohn-2",
+                        text: "Schäden an der alten Wohnung der Verwaltung und Haftpflichtversicherung melden",
+                        info: "Dokumentieren Sie bestehende Schäden mit Fotos, bevor Sie ausziehen, um spätere Streitigkeiten zu vermeiden."
+                    },
+                    {
+                        id: "wohn-3",
+                        text: "Reinigung der alten Wohnung organisieren (professionell oder selbst mit Helfern)",
+                        info: "Viele Vermieter verlangen eine professionelle Reinigung mit Abnahmegarantie. Planen Sie dies frühzeitig."
+                    },
+                    {
+                        id: "wohn-4",
+                        text: "Schlüsselverzeichnis erstellen und Schlüssel kontrollieren",
+                        info: "Zählen Sie alle Schlüssel (Wohnung, Briefkasten, Keller, Garage) und notieren Sie, welche abgegeben werden müssen."
+                    }
+                ]
+            },
+            {
+                id: "behoerden",
+                title: "Behörden & Meldepflicht",
+                icon: "fa-solid fa-landmark",
+                color: "#f59e0b",
+                items: [
+                    {
+                        id: "beh-1",
+                        text: "Alte Wohngemeinde abmelden und neue Wohngemeinde anmelden (eUmzugCH)",
+                        info: "Nutzen Sie das offizielle Portal eUmzugCH (eumzug.swiss) für eine einfache und digitale Ab- und Anmeldung. Die Meldepflicht muss erfüllt werden – idealerweise rechtzeitig vor oder unmittelbar nach dem Umzug."
+                    },
+                    {
+                        id: "beh-2",
+                        text: "Post-Nachsendeauftrag bei der Schweizer Post beantragen",
+                        info: "Beantragen Sie den Nachsendeauftrag online auf post.ch/umzug. Die Post leitet Ihre Post für eine definierte Zeit an die neue Adresse weiter."
+                    },
+                    {
+                        id: "beh-3",
+                        text: "Bei Fahrzeugbesitz: Strassenverkehrsamt des neuen Kantons kontaktieren",
+                        info: "Bei Kantonswechsel müssen Sie das Fahrzeug in der Regel beim neuen Strassenverkehrsamt anmelden und erhalten neue Kontrollschilder."
+                    },
+                    {
+                        id: "beh-4",
+                        text: "Hund bei alter Gemeinde abmelden (Hundesteuer)",
+                        info: "Falls Sie einen Hund haben: Melden Sie diesen bei der alten Gemeinde ab und bei der neuen an."
+                    },
+                    {
+                        id: "beh-5",
+                        text: "Bei Kindern: Alte und neue Schulbehörde / Kindergarten kontaktieren",
+                        info: "Informieren Sie rechtzeitig die Schulen und klären Sie die Übertrittsmodalitäten."
+                    },
+                    {
+                        id: "beh-6",
+                        text: "AHV-Ausgleichskasse informieren (bei Selbständigen oder Rentnern)",
+                        info: "Selbständige und Rentner sollten die kantonale Ausgleichskasse über die Adressänderung informieren."
+                    },
+                    {
+                        id: "beh-7",
+                        text: "Militär- / Zivildienststelle oder Zivilschutz informieren (falls dienstpflichtig)",
+                        info: "Kontaktieren Sie die zuständige kantonale Militärbehörde oder Zivildienststelle."
+                    },
+                    {
+                        id: "beh-8",
+                        text: "Steueramt über Adressänderung informieren (falls erforderlich)",
+                        info: "In vielen Fällen erfolgt die Information automatisch über die Gemeinde. Bei Kantonswechsel prüfen Sie die Steuererklärung."
+                    }
+                ]
+            },
+            {
+                id: "versorger",
+                title: "Versorgungsunternehmen & Verträge",
+                icon: "fa-solid fa-plug",
+                color: "#10b981",
+                items: [
+                    {
+                        id: "ver-1",
+                        text: "Internet-, Festnetz- und TV-Anbieter kündigen bzw. ummelden",
+                        info: "Melden Sie den Umzug 4–6 Wochen im Voraus. Klären Sie, ob der Vertrag am neuen Ort fortgesetzt werden kann oder ob eine Kündigung nötig ist."
+                    },
+                    {
+                        id: "ver-2",
+                        text: "Stromversorger abmelden und Zählerstand notieren",
+                        info: "Informieren Sie Ihren Stromlieferanten 2–4 Wochen vor dem Umzug. Lassen Sie den Zählerstand ablesen oder notieren Sie ihn selbst."
+                    },
+                    {
+                        id: "ver-3",
+                        text: "Gas- und Wasserlieferanten informieren (falls separat vom Strom)",
+                        info: "Auch hier Zählerstände protokollieren und rechtzeitig ummelden."
+                    },
+                    {
+                        id: "ver-4",
+                        text: "Weitere Abonnements kündigen oder ummelden (Zeitung, Streaming, etc.)",
+                        info: "Gehen Sie Ihre laufenden Verträge durch und passen Sie die Adresse an oder kündigen Sie fristgerecht."
+                    }
+                ]
+            },
+            {
+                id: "finanzen",
+                title: "Finanzen, Versicherungen & Adressänderungen",
+                icon: "fa-solid fa-wallet",
+                color: "#6366f1",
+                items: [
+                    {
+                        id: "fin-1",
+                        text: "Adressänderung an Bank und PostFinance senden",
+                        info: "Aktualisieren Sie Ihre Adresse bei allen Banken und Finanzinstituten, um Kontoauszüge und wichtige Post zu erhalten."
+                    },
+                    {
+                        id: "fin-2",
+                        text: "Krankenkasse (obligatorische KVG) über neue Adresse informieren",
+                        info: "Die Adressänderung ist wichtig für die Korrespondenz. Der Versicherungsschutz bleibt bestehen."
+                    },
+                    {
+                        id: "fin-3",
+                        text: "Weitere Versicherungen aktualisieren (Hausrat, Haftpflicht, Auto, etc.)",
+                        info: "Besonders bei der Hausratversicherung prüfen, ob die neue Wohnung andere Risiken birgt (z.B. höhere Etage)."
+                    },
+                    {
+                        id: "fin-4",
+                        text: "Mietkaution für neue Wohnung regeln und alte Kaution zurückfordern",
+                        info: "Die neue Kaution wird in der Regel auf ein Sperrkonto einbezahlt. Die alte Kaution wird nach erfolgreicher Wohnungsabgabe zurückerstattet."
+                    },
+                    {
+                        id: "fin-5",
+                        text: "Daueraufträge (Miete, etc.) anpassen",
+                        info: "Stellen Sie sicher, dass die Miete ab dem richtigen Datum auf das neue Konto überwiesen wird."
+                    },
+                    {
+                        id: "fin-6",
+                        text: "Wichtige Dokumente, Verträge und Wertsachen separat sichern und transportieren",
+                        info: "Packen Sie Pass, Ausweise, Verträge, Schmuck und wichtige Unterlagen in eine separate Tasche, die Sie persönlich transportieren."
+                    },
+                    {
+                        id: "fin-7",
+                        text: "Adressänderung an Arbeitgeber, Ärzte, Zahnärzte, Vereine etc. senden",
+                        info: "Erstellen Sie eine Liste aller wichtigen Kontakte und informieren Sie diese systematisch."
+                    }
+                ]
+            },
+            {
+                id: "logistik",
+                title: "Umzugsplanung & Logistik",
+                icon: "fa-solid fa-truck-moving",
+                color: "#ec4899",
+                items: [
+                    {
+                        id: "log-1",
+                        text: "Parkbewilligung / Halteverbot für Umzugswagen bei Gemeinde oder Polizei beantragen",
+                        info: "Je nach Gemeinde ist eine Bewilligung für das Parken des Umzugswagens erforderlich. Beantragen Sie diese rechtzeitig."
+                    },
+                    {
+                        id: "log-2",
+                        text: "Zählerstände (Strom, Gas, Wasser, Heizung) protokollieren und melden",
+                        info: "Notieren Sie alle Zählerstände am Umzugstag mit Fotos als Beleg. Melden Sie diese den Versorgern."
+                    },
+                    {
+                        id: "log-3",
+                        text: "Rückgabeprotokoll der alten Wohnung mit Vermieterin ausfüllen",
+                        info: "Gehen Sie die Wohnung gemeinsam mit der Vermieterin oder Verwaltung durch und dokumentieren Sie den Zustand."
+                    },
+                    {
+                        id: "log-4",
+                        text: "Antrittsprotokoll für die neue Wohnung vorbereiten",
+                        info: "Bereiten Sie das Protokoll vor und führen Sie die Übergabe mit der Vermieterin durch."
+                    },
+                    {
+                        id: "log-5",
+                        text: "Werkzeug, Verpflegung und Erste-Hilfe-Set für den Umzugstag bereitstellen",
+                        info: "Denken Sie an Wasser, Snacks, Werkzeug zum Möbelaufbau und ein kleines Erste-Hilfe-Set."
+                    },
+                    {
+                        id: "log-6",
+                        text: "Nachbarn und Hauswart über den Umzugstag informieren",
+                        info: "Vermeiden Sie Konflikte, indem Sie die Nachbarschaft frühzeitig über mögliche Lärm- und Platzbeeinträchtigungen informieren."
+                    }
+                ]
+            },
+            {
+                id: "umzugstag",
+                title: "Umzugstag",
+                icon: "fa-solid fa-boxes-packing",
+                color: "#f43f5e",
+                items: [
+                    {
+                        id: "tag-1",
+                        text: "Zählerstände am Umzugstag final protokollieren und melden",
+                        info: "Machen Sie klare Fotos der Zählerstände als Beleg für die Versorger."
+                    },
+                    {
+                        id: "tag-2",
+                        text: "Rückgabeprotokoll alte Wohnung abschliessen und Schlüssel übergeben",
+                        info: "Lassen Sie sich die Schlüsselübergabe schriftlich bestätigen."
+                    },
+                    {
+                        id: "tag-3",
+                        text: "Antrittsprotokoll neue Wohnung ausfüllen und unterschreiben",
+                        info: "Dokumentieren Sie den Zustand der neuen Wohnung bei der Übergabe."
+                    },
+                    {
+                        id: "tag-4",
+                        text: "Wertsachen, wichtige Dokumente und Pflanzen persönlich transportieren",
+                        info: "Transportieren Sie diese Gegenstände selbst oder mit besonderer Sorgfalt."
+                    },
+                    {
+                        id: "tag-5",
+                        text: "Möbelstellplan sichtbar aufhängen und Zimmer beschriften",
+                        info: "Hängen Sie den Plan gut sichtbar auf und beschriften Sie die Räume, damit das Umzugsteam effizient arbeiten kann."
+                    }
+                ]
+            },
+            {
+                id: "nachher",
+                title: "Nach dem Umzug & Einleben",
+                icon: "fa-solid fa-home-user",
+                color: "#14b8a6",
+                items: [
+                    {
+                        id: "nach-1",
+                        text: "Eventuelle Mängel in der neuen Wohnung innerhalb von 14 Tagen schriftlich melden",
+                        info: "Prüfen Sie die Wohnung gründlich und melden Sie versteckte Mängel fristgerecht an die Vermieterin."
+                    },
+                    {
+                        id: "nach-2",
+                        text: "Alle verbleibenden Adressänderungen abschliessen",
+                        info: "Gehen Sie Ihre Liste durch und stellen Sie sicher, dass alle wichtigen Stellen informiert sind."
+                    },
+                    {
+                        id: "nach-3",
+                        text: "Neue Wohnung einrichten und Kisten systematisch auspacken",
+                        info: "Beginnen Sie mit den wichtigsten Räumen (Küche, Bad, Schlafzimmer) und packen Sie nach Priorität aus."
+                    },
+                    {
+                        id: "nach-4",
+                        text: "Neue Möbel oder Einrichtungsgegenstände bestellen (falls nötig)",
+                        info: "Nutzen Sie die Gelegenheit für gezielte Anschaffungen, die zum neuen Zuhause passen."
+                    },
+                    {
+                        id: "nach-5",
+                        text: "Dank an Helfer oder Umzugsfirma organisieren",
+                        info: "Ein kleines Dankeschön (Essen, Getränke oder Gutschein) für Helfer und das Umzugsteam schafft gute Stimmung."
+                    },
+                    {
+                        id: "nach-6",
+                        text: "Sich in der neuen Umgebung einleben (Brockenhaus, Nachbarschaft, etc.)",
+                        info: "Nehmen Sie Kontakt zu Nachbarn auf und informieren Sie sich über lokale Angebote und Entsorgungsmöglichkeiten."
+                    }
+                ]
+            }
+        ];
+
+        let checkedItems = new Set();
+        let customTasks = [];
+        let storageAvailable = true;
+
+        // Safe localStorage helpers to handle sandboxed environments (e.g. some previews, iframes)
+        function safeGetItem(key) {
+            if (!storageAvailable) return null;
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                if (storageAvailable) {
+                    storageAvailable = false;
+                    console.warn('localStorage nicht verfügbar (Sandbox-Umgebung). Fortschritt wird nicht gespeichert. Bitte die HTML-Datei direkt im Browser öffnen.');
+                }
+                return null;
+            }
+        }
+
+        function safeSetItem(key, value) {
+            if (!storageAvailable) return;
+            try {
+                localStorage.setItem(key, value);
+            } catch (e) {
+                if (storageAvailable) {
+                    storageAvailable = false;
+                    console.warn('localStorage nicht verfügbar (Sandbox-Umgebung). Fortschritt wird nicht gespeichert. Bitte die HTML-Datei direkt im Browser öffnen.');
+                }
+            }
+        }
+
+        function safeRemoveItem(key) {
+            if (!storageAvailable) return;
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {
+                if (storageAvailable) {
+                    storageAvailable = false;
+                    console.warn('localStorage nicht verfügbar (Sandbox-Umgebung). Fortschritt wird nicht gespeichert.');
+                }
+            }
+        }
+
+        // Export / Import Checklist (very useful for backup or transferring between devices)
+        function exportChecklist() {
+            const data = {
+                version: "1.1",
+                timestamp: new Date().toISOString(),
+                checkedItems: [...checkedItems],
+                customTasks: customTasks,
+                storageAvailable: storageAvailable
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `umzug-checkliste-${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            console.log('%c[Umzug Checkliste] Checkliste exportiert', 'color:#10b981');
+        }
+
+        function importChecklist() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json,application/json';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        
+                        if (data.checkedItems && Array.isArray(data.checkedItems)) {
+                            checkedItems = new Set(data.checkedItems);
+                        }
+                        if (data.customTasks && Array.isArray(data.customTasks)) {
+                            customTasks = data.customTasks;
+                        }
+                        
+                        // Save to localStorage if available
+                        saveCheckedItems();
+                        saveCustomTasks();
+                        
+                        // Re-render
+                        const currentFilter = document.getElementById('search-input').value;
+                        renderCategories(currentFilter);
+                        updateProgress();
+                        
+                        alert('Checkliste erfolgreich importiert!');
+                    } catch (err) {
+                        alert('Fehler beim Importieren der Datei. Bitte prüfen Sie, ob es eine gültige JSON-Datei ist.');
+                        console.error(err);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        // Load saved data from localStorage (graceful fallback if sandboxed)
+        function loadSavedData() {
+            const savedChecked = safeGetItem('umzugCheckedItems');
+            if (savedChecked) {
+                checkedItems = new Set(JSON.parse(savedChecked));
+            }
+            
+            const savedCustom = safeGetItem('umzugCustomTasks');
+            if (savedCustom) {
+                customTasks = JSON.parse(savedCustom);
+            }
+        }
+
+        // Save checked items
+        function saveCheckedItems() {
+            safeSetItem('umzugCheckedItems', JSON.stringify([...checkedItems]));
+        }
+
+        // Save custom tasks
+        function saveCustomTasks() {
+            safeSetItem('umzugCustomTasks', JSON.stringify(customTasks));
+        }
+
+        // Calculate and update progress
+        function updateProgress() {
+            const totalItems = getTotalItemCount();
+            const checkedCount = checkedItems.size;
+            const percentage = totalItems > 0 ? Math.round((checkedCount / totalItems) * 100) : 0;
+
+            // Update header progress
+            document.getElementById('progress-text').textContent = `${percentage}%`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            // Update stats
+            document.getElementById('total-checked').textContent = checkedCount;
+            document.getElementById('total-items').textContent = totalItems;
+            document.getElementById('completion-rate').textContent = `${percentage}%`;
+
+            // Optional: subtle celebration at 100%
+            if (percentage === 100) {
+                const progressBar = document.getElementById('progress-bar');
+                progressBar.style.backgroundColor = '#10b981';
+                setTimeout(() => {
+                    if (progressBar) progressBar.style.backgroundColor = '#DA291C';
+                }, 2500);
+            }
+        }
+
+        function getTotalItemCount() {
+            let count = 0;
+            checklistData.forEach(category => {
+                count += category.items.length;
+            });
+            count += customTasks.length;
+            return count;
+        }
+
+        // Render all categories
+        function renderCategories(filterText = '') {
+            const container = document.getElementById('categories-container');
+            container.innerHTML = '';
+
+            const lowerFilter = filterText.toLowerCase().trim();
+
+            checklistData.forEach(category => {
+                // Filter items in this category
+                const filteredItems = category.items.filter(item => 
+                    item.text.toLowerCase().includes(lowerFilter)
+                );
+
+                // Also check custom tasks if they match (they are rendered separately but we can include logic)
+                if (filteredItems.length === 0 && lowerFilter !== '') {
+                    return; // Skip category if no matching items and filter active
+                }
+
+                const sectionEl = document.createElement('div');
+                sectionEl.className = `bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm`;
+                
+                let itemsHTML = '';
+                
+                filteredItems.forEach(item => {
+                    const isChecked = checkedItems.has(item.id);
+                    itemsHTML += `
+                        <div class="checklist-item flex items-start gap-x-4 px-5 py-[17px] border-b last:border-b-0 ${isChecked ? 'checked' : ''}" data-id="${item.id}">
+                            <div class="pt-0.5">
+                                <input type="checkbox" 
+                                       id="cb-${item.id}" 
+                                       ${isChecked ? 'checked' : ''}
+                                       onchange="toggleCheck('${item.id}', this.checked)"
+                                       class="w-5 h-5 accent-[#DA291C] cursor-pointer mt-0.5">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <label for="cb-${item.id}" class="task-text block text-[15.2px] leading-snug cursor-pointer font-medium text-slate-700">
+                                    ${item.text}
+                                </label>
+                            </div>
+                            <button onclick="showInfoModal('${item.id}', '${category.title}', event)"
+                                    class="info-btn flex-shrink-0 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-indigo-600 rounded-2xl">
+                                <i class="fa-solid fa-info-circle text-lg"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+
+                // If no items match filter in this category, don't render the section
+                if (filteredItems.length === 0) return;
+
+                sectionEl.innerHTML = `
+                    <div class="section-header px-5 py-4 flex items-center gap-x-3 border-b">
+                        <div class="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0" style="background-color: ${category.color}20; color: ${category.color}">
+                            <i class="${category.icon} text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-lg tracking-tight">${category.title}</h3>
+                            <div class="text-xs text-slate-500">${filteredItems.length} Aufgabe${filteredItems.length !== 1 ? 'n' : ''}</div>
+                        </div>
+                    </div>
+                    <div>
+                        ${itemsHTML}
+                    </div>
+                `;
+
+                container.appendChild(sectionEl);
+            });
+
+            // Render custom tasks section if any exist or if filter matches
+            const matchingCustom = customTasks.filter(task => 
+                task.text.toLowerCase().includes(lowerFilter)
+            );
+
+            if (matchingCustom.length > 0 || (customTasks.length > 0 && lowerFilter === '')) {
+                const customSection = document.createElement('div');
+                customSection.className = `bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm`;
+                
+                let customHTML = '';
+                matchingCustom.forEach(task => {
+                    const isChecked = checkedItems.has(task.id);
+                    customHTML += `
+                        <div class="checklist-item flex items-start gap-x-4 px-5 py-[17px] border-b last:border-b-0 ${isChecked ? 'checked' : ''}" data-id="${task.id}">
+                            <div class="pt-0.5">
+                                <input type="checkbox" 
+                                       id="cb-${task.id}" 
+                                       ${isChecked ? 'checked' : ''}
+                                       onchange="toggleCheck('${task.id}', this.checked)"
+                                       class="w-5 h-5 accent-[#DA291C] cursor-pointer mt-0.5">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <label for="cb-${task.id}" class="task-text block text-[15.2px] leading-snug cursor-pointer font-medium text-slate-700">
+                                    ${task.text}
+                                </label>
+                                <div class="text-[10px] text-emerald-600 mt-0.5">Eigene Aufgabe</div>
+                            </div>
+                            <button onclick="deleteCustomTask('${task.id}', event)"
+                                    class="flex-shrink-0 w-9 h-9 flex items-center justify-center text-slate-300 hover:text-red-500 rounded-2xl">
+                                <i class="fa-solid fa-trash text-base"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+
+                customSection.innerHTML = `
+                    <div class="section-header px-5 py-4 flex items-center gap-x-3 border-b bg-emerald-50/60">
+                        <div class="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-600">
+                            <i class="fa-solid fa-user-plus text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-lg tracking-tight">Eigene Aufgaben</h3>
+                            <div class="text-xs text-emerald-600">${matchingCustom.length} Aufgabe${matchingCustom.length !== 1 ? 'n' : ''}</div>
+                        </div>
+                    </div>
+                    <div>
+                        ${customHTML}
+                    </div>
+                `;
+
+                container.appendChild(customSection);
+            }
+
+            // Re-attach event listeners if needed (not necessary with inline onclick)
+        }
+
+        // Toggle check state
+        function toggleCheck(id, isChecked) {
+            if (isChecked) {
+                checkedItems.add(id);
+            } else {
+                checkedItems.delete(id);
+            }
+            saveCheckedItems();
+            updateProgress();
+            
+            // Update visual state of the item without full re-render for smoothness
+            const itemEl = document.querySelector(`.checklist-item[data-id="${id}"]`);
+            if (itemEl) {
+                if (isChecked) {
+                    itemEl.classList.add('checked');
+                } else {
+                    itemEl.classList.remove('checked');
+                }
+            }
+        }
+
+        // Show info modal
+        function showInfoModal(itemId, categoryTitle, event) {
+            event.stopImmediatePropagation();
+            
+            // Find the item
+            let item = null;
+            let foundCategory = null;
+            
+            for (const cat of checklistData) {
+                const found = cat.items.find(i => i.id === itemId);
+                if (found) {
+                    item = found;
+                    foundCategory = cat;
+                    break;
+                }
+            }
+            
+            // Check custom tasks
+            if (!item) {
+                item = customTasks.find(t => t.id === itemId);
+            }
+
+            if (!item) return;
+
+            const modal = document.getElementById('info-modal');
+            const titleEl = document.getElementById('modal-title');
+            const contentEl = document.getElementById('modal-content');
+
+            titleEl.innerHTML = `
+                <span class="text-[#DA291C]">${foundCategory ? foundCategory.title : 'Eigene Aufgabe'}</span><br>
+                <span class="text-base font-normal text-slate-600">${item.text}</span>
+            `;
+
+            let html = `<p class="mb-4">${item.info || 'Keine zusätzlichen Informationen verfügbar.'}</p>`;
+            
+            // Add helpful links where relevant
+            if (itemId === 'beh-1') {
+                html += `<div class="mt-4 p-4 bg-slate-50 rounded-2xl text-sm">
+                    <strong>Offizielles Portal:</strong><br>
+                    <a href="https://www.eumzug.swiss" target="_blank" class="text-[#DA291C] underline">eUmzugCH – Digitale Wohnsitzanmeldung</a>
+                </div>`;
+            } else if (itemId === 'beh-2') {
+                html += `<div class="mt-4 p-4 bg-slate-50 rounded-2xl text-sm">
+                    <strong>Post-Nachsendeauftrag:</strong><br>
+                    <a href="https://www.post.ch/de/empfangen/umzug" target="_blank" class="text-[#DA291C] underline">post.ch/umzug</a>
+                </div>`;
+            } else if (itemId.startsWith('prep') || itemId.startsWith('wohn')) {
+                html += `<div class="mt-4 p-4 bg-slate-50 rounded-2xl text-sm">
+                    <strong>Tipp:</strong> Der Mieterverband Schweiz bietet kostenlose oder günstige Beratung an.<br>
+                    <a href="https://www.mieterverband.ch" target="_blank" class="text-[#DA291C] underline">mieterverband.ch</a>
+                </div>`;
+            }
+
+            contentEl.innerHTML = html;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        // Add custom task
+        function addCustomTask() {
+            const input = document.getElementById('custom-task-input');
+            const value = input.value.trim();
+            
+            if (!value) return;
+
+            const newTask = {
+                id: 'custom-' + Date.now(),
+                text: value,
+                info: 'Selbst hinzugefügte Aufgabe. Sie können diese jederzeit anpassen oder löschen.'
+            };
+
+            customTasks.push(newTask);
+            saveCustomTasks();
+            
+            input.value = '';
+            
+            // Re-render with current filter
+            const currentFilter = document.getElementById('search-input').value;
+            renderCategories(currentFilter);
+            updateProgress();
+        }
+
+        // Delete custom task
+        function deleteCustomTask(id, event) {
+            event.stopImmediatePropagation();
+            
+            if (!confirm('Möchten Sie diese eigene Aufgabe wirklich löschen?')) {
+                return;
+            }
+            
+            customTasks = customTasks.filter(t => t.id !== id);
+            checkedItems.delete(id);
+            
+            saveCustomTasks();
+            saveCheckedItems();
+            
+            const currentFilter = document.getElementById('search-input').value;
+            renderCategories(currentFilter);
+            updateProgress();
+        }
+
+        // Reset all
+        function resetAll() {
+            if (!confirm('Möchten Sie wirklich alle Häkchen und eigenen Aufgaben zurücksetzen?')) {
+                return;
+            }
+            
+            checkedItems.clear();
+            customTasks = [];
+            
+            safeRemoveItem('umzugCheckedItems');
+            safeRemoveItem('umzugCustomTasks');
+            
+            const currentFilter = document.getElementById('search-input').value;
+            renderCategories(currentFilter);
+            updateProgress();
+        }
+
+        // Search / Filter
+        function setupSearch() {
+            const searchInput = document.getElementById('search-input');
+            
+            searchInput.addEventListener('input', () => {
+                const filter = searchInput.value;
+                renderCategories(filter);
+            });
+
+            // Clear on Escape
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    searchInput.value = '';
+                    renderCategories('');
+                }
+            });
+        }
+
+        // PWA Install prompt - improved handling
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            // Optionally show a more prominent install button or banner
+            const installBtn = document.querySelector('button[onclick*="installPWA"]');
+            if (installBtn) {
+                installBtn.classList.add('ring-2', 'ring-offset-2', 'ring-[#DA291C]');
+            }
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('%c[Umzug Checkliste] User accepted the install prompt', 'color:#10b981');
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                // Enhanced fallback with better instructions for Android
+                const isAndroid = /Android/i.test(navigator.userAgent);
+                let message = 'Um diese App auf Ihrem Home-Bildschirm zu installieren:\n\n';
+                
+                if (isAndroid) {
+                    message += '• Öffnen Sie die Seite in Chrome\n• Tippen Sie auf die drei Punkte (⋮)\n• Wählen Sie „App installieren“ oder „Zum Startbildschirm hinzufügen“\n\n';
+                    message += 'Tipp: Für eine native Android-App mit APK siehe die Anleitung unten.';
+                } else {
+                    message += '• Auf Android (Chrome): Menü (⋮) → „App installieren“\n• Auf iOS (Safari): Teilen-Symbol → „Zum Home-Bildschirm hinzufügen“';
+                }
+                
+                alert(message);
+            }
+        }
+
+        // Keyboard support
+        function setupKeyboardSupport() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+                    e.preventDefault();
+                    document.getElementById('search-input').focus();
+                }
+            });
+        }
+
+        // Initialize everything
+        function initializeApp() {
+            initializeTailwind();
+            loadSavedData();
+            
+            // Render initial categories
+            renderCategories();
+            updateProgress();
+            
+            // Setup interactions
+            setupSearch();
+            setupKeyboardSupport();
+            
+            // Make sure modal closes on Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('info-modal');
+                    if (!modal.classList.contains('hidden')) {
+                        closeModal();
+                    } else {
+                        const search = document.getElementById('search-input');
+                        if (document.activeElement === search) {
+                            search.value = '';
+                            renderCategories('');
+                        }
+                    }
+                }
+            });
+
+            // Initial message for first-time users (subtle)
+            setTimeout(() => {
+                const hasUsed = safeGetItem('umzugCheckedItems');
+                if (!hasUsed && checkedItems.size === 0) {
+                    // Could show a gentle onboarding toast, but keeping clean for now
+                    console.log('%c[Umzug Checkliste] App ready. First time user.', 'color:#94a3b8');
+                }
+            }, 1200);
+
+            // Bonus: Allow checking items by clicking the whole row (already handled by label)
+            console.log('%c[Umzug Checkliste Schweiz] Progressive Web App initialisiert.', 'color:#64748b');
+        }
+
+        // Boot the application
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>

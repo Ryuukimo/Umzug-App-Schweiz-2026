@@ -7,6 +7,9 @@ on:
       - claude/android-gallery-manager-32brfq
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +34,19 @@ jobs:
         with:
           name: SwipeClean-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: APK umbenennen
+        run: cp app/build/outputs/apk/debug/app-debug.apk SwipeClean.apk
+
+      - name: APK als Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-neueste
+          name: SwipeClean APK (neueste Version)
+          body: |
+            Automatisch gebaute APK zum direkten Installieren.
+
+            **Installation:** `SwipeClean.apk` unten antippen und herunterladen,
+            dann öffnen und installieren. Falls Android warnt, "Trotzdem
+            installieren" wählen ("Installieren aus unbekannten Quellen" erlauben).
+          files: SwipeClean.apk
